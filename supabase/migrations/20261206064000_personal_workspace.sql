@@ -6,6 +6,17 @@ alter policy company_create on public.organizations
   with check (accountant_id=(select auth.uid()) and created_by=(select auth.uid()));
 drop trigger if exists trigger_member_limit on public.organization_members;
 
+-- Hosted Auth configuration is separate from config.toml. Prevent new identities
+-- at the database boundary as well, including requests from older clients.
+create function private.reject_personal_signup() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+ raise exception 'Declarix es un espacio privado. El registro está deshabilitado.';
+end $$;
+revoke all on function private.reject_personal_signup() from public, anon, authenticated;
+create trigger declarix_private_signup before insert on auth.users
+for each row execute function private.reject_personal_signup();
+
 create or replace function public.prepare_extraction(p_user uuid,p_company uuid,p_id uuid,p_name text,p_mime text,p_bytes bigint)
 returns public.extraction_jobs language plpgsql security invoker set search_path='' as $$
 declare a public.accountant_accounts; j public.extraction_jobs; begin

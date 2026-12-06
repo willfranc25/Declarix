@@ -21,12 +21,8 @@ export default function TermsPage() {
         trámite ante el Servicio de Impuestos Internos u otros organismos.
       </p>
 
-      <h2>2. Tu cuenta</h2>
-      <ul>
-        <li>Debes entregar información veraz y mantener la confidencialidad de tu contraseña.</li>
-        <li>Eres responsable de la actividad realizada desde tu cuenta y tu organización.</li>
-        <li>Puedes cerrar tu cuenta en cualquier momento escribiendo a soporte.</li>
-      </ul>
+      <h2>2. Acceso privado</h2>
+      <p>Mantén la contraseña en privado y usa el espacio para tus comprobantes autorizados.</p>
 
       <h2>3. Contenido y datos</h2>
       <p>
@@ -49,14 +45,7 @@ export default function TermsPage() {
         respaldado, pero no garantizamos disponibilidad ininterrumpida.
       </p>
 
-      <h2>6. Término</h2>
-      <p>
-        Podemos suspender cuentas que infrinjan estos términos, previo aviso
-        cuando sea posible. Al cierre de una cuenta puedes solicitar la
-        exportación de tus datos dentro de 30 días.
-      </p>
-
-      <h2>7. Ley aplicable</h2>
+      <h2>6. Ley aplicable</h2>
       <p>
         Estos términos se rigen por las leyes de la República de Chile. Cualquier
         controversia será conocida por los tribunales ordinarios de justicia de

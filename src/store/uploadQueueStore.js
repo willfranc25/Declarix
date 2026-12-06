@@ -9,7 +9,6 @@ import {
   uploadDocument,
   patchReview,
   documentRequest,
-  fetchDocumentPreview,
   wakeExtractionQueue,
 } from "../services/jobService";
 import { supabase } from "../services/supabaseClient";
@@ -19,13 +18,6 @@ import { documentMimeType } from "../utils/uploadLimits";
 import { deriveRowsFromQueue } from "../utils/batchReview";
 let epoch = 0;
 let hydrationSequence = 0;
-let prefetchVersion = 0;
-const previews = new Map();
-const originals = new Map();
-const details = new Map();
-const detailRequests = new Map();
-const detailPins = new Set();
-const previewRequests = new Map();
 const pendingReviews = new Map();
 const useUploadQueueStore = create((set, get) => ({
   queue: [],
@@ -40,15 +32,6 @@ const useUploadQueueStore = create((set, get) => ({
   uploadErrors: [],
   reset() {
     epoch++;
-    prefetchVersion++;
-    for (const entry of previews.values()) if (entry.objectUrl) URL.revokeObjectURL(entry.url);
-    for (const url of details.values()) URL.revokeObjectURL(url);
-    details.clear();
-    detailPins.clear();
-    detailRequests.clear();
-    previews.clear();
-    originals.clear();
-    previewRequests.clear();
     pendingReviews.clear();
     set({
       queue: [],
@@ -62,138 +45,6 @@ const useUploadQueueStore = create((set, get) => ({
       startError: null,
       uploadErrors: [],
     });
-  },
-  pinDetailPreview(jobId) {
-    detailPins.add(jobId);
-    return () => detailPins.delete(jobId);
-  },
-  getReadyDetailPreview(jobId) {
-    const url = details.get(jobId);
-    if (url) { details.delete(jobId); details.set(jobId, url); }
-    return url || null;
-  },
-  isPreviewDecoded(jobId, url) {
-    return details.get(jobId) === url || (previews.get(jobId)?.objectUrl && previews.get(jobId)?.url === url) || false;
-  },
-  async ensureDetailPreview(jobId) {
-    const cached = details.get(jobId);
-    if (cached) {
-      details.delete(jobId); details.set(jobId, cached);
-      return cached;
-    }
-    if (detailRequests.has(jobId)) return detailRequests.get(jobId);
-    const item = get().queue.find(row => row.jobId === jobId);
-    if (!item?.mimeType?.startsWith("image/")) return null;
-    const version = epoch;
-    const request = (async () => {
-      const blob = await fetchDocumentPreview(jobId, "detail");
-      const url = URL.createObjectURL(blob);
-      try {
-        const image = new Image(); image.src = url;
-        if (image.decode) await image.decode();
-        if (version !== epoch) { URL.revokeObjectURL(url); return null; }
-        details.set(jobId, url);
-        while (details.size > 4) {
-          const oldest = [...details.keys()].find(id => !detailPins.has(id));
-          if (!oldest) break;
-          URL.revokeObjectURL(details.get(oldest)); details.delete(oldest);
-        }
-        return url;
-      } catch (err) { URL.revokeObjectURL(url); throw err; }
-    })().finally(() => {
-      if (detailRequests.get(jobId) === request) detailRequests.delete(jobId);
-    });
-    detailRequests.set(jobId, request);
-    return request;
-  },
-  async ensureOriginal(jobId) {
-    const item = get().queue.find((row) => row.jobId === jobId);
-    if (!item) return null;
-    const cached = originals.get(jobId);
-    if (cached?.expires > Date.now()) return cached.url;
-    const version = epoch;
-    const signed = await supabase.storage.from("documents").createSignedUrl(item.objectPath, 3600);
-    if (signed.error) throw signed.error;
-    if (version !== epoch) return null;
-    originals.set(jobId, { url: signed.data.signedUrl, expires: Date.now() + 3_300_000 });
-    return signed.data.signedUrl;
-  },
-  async ensurePreview(jobId) {
-    const cached = previews.get(jobId);
-    if (cached && (cached.objectUrl || cached.expires > Date.now())) {
-      previews.delete(jobId);
-      previews.set(jobId, cached);
-      return cached.url;
-    }
-    if (previewRequests.has(jobId)) return previewRequests.get(jobId);
-    const item = get().queue.find((row) => row.jobId === jobId);
-    if (!item) return null;
-    const version = epoch;
-    const request = (async () => {
-      let url, objectUrl = false;
-      if (item.mimeType?.startsWith("image/")) {
-          const blob = await fetchDocumentPreview(jobId);
-          url = URL.createObjectURL(blob);
-          objectUrl = true;
-          // Decode before displaying or prefetching the next document.
-          const img = new Image();
-          img.src = url;
-          if (img.decode) await img.decode().catch(() => {});
-      } else {
-        url = await get().ensureOriginal(jobId);
-      }
-      if (!url) return null;
-      if (version !== epoch) {
-        if (objectUrl) URL.revokeObjectURL(url);
-        return null;
-      }
-      previews.set(jobId, { url, objectUrl, expires: Date.now() + 3_300_000 });
-      const evicted = [];
-      while (previews.size > 24) {
-        const oldestId = previews.keys().next().value;
-        const old = previews.get(oldestId);
-        if (old.objectUrl) URL.revokeObjectURL(old.url);
-        previews.delete(oldestId);
-        evicted.push(oldestId);
-      }
-      set((state) => ({ queue: state.queue.map((row) =>
-        row.jobId === jobId ? { ...row, tempPreviewUrl: url }
-          : evicted.includes(row.jobId) ? { ...row, tempPreviewUrl: null } : row) }));
-      return url;
-    })().finally(() => {
-      // An old company request must not erase a new request after reset.
-      if (previewRequests.get(jobId) === request) previewRequests.delete(jobId);
-    });
-    previewRequests.set(jobId, request);
-    return request;
-  },
-  async prefetchPreviews(jobIds) {
-    const version = ++prefetchVersion;
-    const ids = [...new Set(jobIds.filter(Boolean))];
-    let cursor = 0;
-    const warm = async () => {
-      while (version === prefetchVersion && cursor < ids.length) {
-        const id = ids[cursor++];
-        // Background failures leave the active image's explicit retry available.
-        await get().ensurePreview(id).catch(() => {});
-      }
-    };
-    await Promise.all([warm(), warm()]);
-  },
-  async ensureReviewPreview(jobId) {
-    const version = epoch;
-    try {
-      return await get().ensurePreview(jobId);
-    } catch {
-      if (version !== epoch) return null;
-      // Only the active receipt gets this fallback. Background anticipation must
-      // never download several large originals when preview generation is down.
-      const url = await get().ensureOriginal(jobId);
-      if (!url || version !== epoch) return null;
-      previews.set(jobId, { url, objectUrl: false, expires: Date.now() + 3_300_000 });
-      set(state => ({ queue: state.queue.map(row => row.jobId === jobId ? { ...row, tempPreviewUrl: url } : row) }));
-      return url;
-    }
   },
   async hydrate() {
     const company = requireCompany(),
@@ -226,14 +77,11 @@ const useUploadQueueStore = create((set, get) => ({
       );
       const queue = [];
       for (const j of jobs) {
-        const cached = previews.get(j.id);
-        const url = cached && (cached.objectUrl || cached.expires > Date.now()) ? cached.url : null;
         const base = {
           jobId: j.id,
           name: j.filename,
           size: Number(j.file_bytes),
           mimeType: j.mime_type,
-          tempPreviewUrl: url,
           objectPath: j.object_path,
           file: null,
           serverStatus: j.status,
@@ -328,7 +176,7 @@ const useUploadQueueStore = create((set, get) => ({
           if (version === epoch) hydrationSequence++;
           if (version === epoch) set(state => ({ queue: state.queue.some(row => row.jobId === jobId) ? state.queue : [...state.queue, {
             id: jobId, jobId, name: file.name, size: file.size, mimeType: documentMimeType(file),
-            status: "uploaded", serverStatus: "uploaded", tempPreviewUrl: null, objectPath: null, file: null,
+            status: "uploaded", serverStatus: "uploaded", objectPath: null, file: null,
           }] }));
         } catch (err) {
           if (version === epoch) set(state => ({ uploadErrors: [...state.uploadErrors, { name: file.name, message: err.message }] }));

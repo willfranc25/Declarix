@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { getStorageProvider } from '../services/storage/StorageProvider';
+import { downloadJobOriginal } from '../services/jobService';
 
 const extensions = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
   'application/pdf': 'pdf', 'application/xml': 'xml', 'text/xml': 'xml',
 };
 
-export default function OriginalDownload({ id }) {
+export default function OriginalDownload({ id, jobId, filename, compact = false }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const request = useRef(null);
-  useEffect(() => () => { request.current = null; }, [id]);
+  useEffect(() => () => { request.current = null; }, [id, jobId]);
 
   async function download() {
     if (request.current) return;
@@ -19,7 +20,9 @@ export default function OriginalDownload({ id }) {
     setLoading(true);
     setError('');
     try {
-      const blob = await getStorageProvider().getImage(id);
+      const blob = jobId
+        ? await downloadJobOriginal(jobId)
+        : await getStorageProvider().getImage(id);
       if (request.current !== token) return;
       if (!blob) {
         setError('Este comprobante no tiene un original disponible.');
@@ -28,7 +31,7 @@ export default function OriginalDownload({ id }) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `comprobante-${id}.${extensions[blob.type.split(';')[0]] || 'bin'}`;
+      link.download = filename || `comprobante-${id}.${extensions[blob.type.split(';')[0]] || 'bin'}`;
       document.body.appendChild(link);
       try { link.click(); }
       finally {
@@ -45,9 +48,12 @@ export default function OriginalDownload({ id }) {
     }
   }
 
-  return <div className="card">
-    <h3 className="card-title">Archivo original</h3>
-    <p className="text-muted mb-4">Descárgalo solo si necesitas revisarlo fuera de Declarix.</p>
+  return <div className={compact ? undefined : 'card'}>
+    {!compact && <>
+      <h3 className="card-title">Archivo original</h3>
+      <p className="text-muted mb-3">{filename || 'Descárgalo para abrirlo fuera de Declarix.'}</p>
+      {id && <p className="text-xs text-muted mb-3" style={{ overflowWrap: 'anywhere' }}>Referencia de archivo <code>{id}</code></p>}
+    </>}
     <button type="button" className="btn btn-secondary" onClick={download} disabled={loading}>
       {loading ? 'Descargando…' : 'Descargar original'}
     </button>

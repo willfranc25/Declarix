@@ -80,7 +80,7 @@ export default function Sidebar() {
   const location = useLocation();
   const { user, logout } = useAuth();
   const [theme, setTheme] = useState(getCurrentTheme());
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [developerAccount, setDeveloperAccount] = useState(null);
   useEffect(() => {
     if (!user?.id) return;
@@ -98,14 +98,14 @@ export default function Sidebar() {
 
   // Cerrar el menú de cuenta al hacer clic fuera o presionar Escape
   useEffect(() => {
-    if (!accountMenuOpen) return undefined;
+    if (!menuOpen) return undefined;
     const onClick = (e) => {
       if (footerRef.current && !footerRef.current.contains(e.target)) {
-        setAccountMenuOpen(false);
+        setMenuOpen(false);
       }
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') setAccountMenuOpen(false);
+      if (e.key === 'Escape') setMenuOpen(false);
     };
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
@@ -113,7 +113,7 @@ export default function Sidebar() {
       document.removeEventListener('mousedown', onClick);
       document.removeEventListener('keydown', onKey);
     };
-  }, [accountMenuOpen]);
+  }, [menuOpen]);
 
   const queueBadge = (path) =>
     path === '/upload' && processingCount > 0 ? (
@@ -123,7 +123,7 @@ export default function Sidebar() {
     ) : null;
 
   const handleLogout = async () => {
-    setAccountMenuOpen(false);
+    setMenuOpen(false);
     await logout();
   };
 
@@ -149,7 +149,6 @@ export default function Sidebar() {
     </svg>
   );
 
-  const email = user?.email || 'Mi cuenta';
 
   return (
     <>
@@ -184,7 +183,7 @@ export default function Sidebar() {
             <div className="sidebar-logo-icon" aria-hidden="true">D</div>
             <div className="sidebar-logo-text">
               <h1>Declarix</h1>
-              <p>Espacio del contador</p>
+              <p>Herramienta personal</p>
             </div>
           </div>
         </div>
@@ -208,14 +207,14 @@ export default function Sidebar() {
         </nav>
 
         <div className="sidebar-footer" ref={footerRef}>
-          {accountMenuOpen && (
-            <div className="account-menu" role="menu" aria-label="Opciones de cuenta">
+          {menuOpen && (
+            <div className="account-menu" role="menu" aria-label="Opciones del espacio personal">
               <button role="menuitem" onClick={handleToggleTheme}>
                 {themeIcon}
                 {theme === 'light' ? 'Modo oscuro' : 'Modo claro'}
               </button>
               <div className="account-menu-divider" aria-hidden="true" />
-              {user?.id && developerAccount === user.id && <NavLink role="menuitem" to="/developer/formats" onClick={() => setAccountMenuOpen(false)}>Formatos · Desarrollador</NavLink>}
+              {user?.id && developerAccount === user.id && <NavLink role="menuitem" to="/developer/formats" onClick={() => setMenuOpen(false)}>Formatos · Desarrollador</NavLink>}
               <button role="menuitem" className="danger" onClick={handleLogout}>
                 {logoutIcon}
                 Cerrar sesión
@@ -225,19 +224,18 @@ export default function Sidebar() {
           <button
             type="button"
             className="sidebar-account"
-            onClick={() => setAccountMenuOpen((v) => !v)}
+            onClick={() => setMenuOpen((v) => !v)}
             aria-haspopup="menu"
-            aria-expanded={accountMenuOpen}
-            title={email}
+            aria-expanded={menuOpen}
+            aria-label="Opciones del espacio personal"
           >
             <span className="sidebar-account-avatar" aria-hidden="true">
-              {email.charAt(0).toUpperCase()}
+              <Icon name="settings" size={16} />
             </span>
             <span className="sidebar-account-info">
-              <span className="sidebar-account-email" style={{ display: 'block' }}>{email.split('@')[0]}</span>
-              <span className="sidebar-account-plan" style={{ display: 'block' }}>Cuenta de contador</span>
+              <span className="sidebar-account-email" style={{ display: 'block' }}>Espacio personal</span>
             </span>
-            <Icon name="chevron-down" size={14} className="sidebar-account-chevron" style={{ transform: accountMenuOpen ? 'none' : 'rotate(180deg)' }} />
+            <Icon name="chevron-down" size={14} className="sidebar-account-chevron" style={{ transform: menuOpen ? 'none' : 'rotate(180deg)' }} />
           </button>
         </div>
       </aside>

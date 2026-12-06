@@ -12,7 +12,6 @@ const INVOICE_OR_NC = ['Factura', 'Factura Electrónica', 'Nota de Crédito'];
 const BOLETA_TYPES = ['Boleta', 'Boleta Electrónica'];
 
 // Metadatos de la cola/revisión que NO son campos del comprobante
-const ROW_META_KEYS = ['id', 'file', 'fileName', 'tempPreviewUrl', 'isDuplicate'];
 const AMOUNT_KEYS = ['netAmount', 'ivaAmount', 'totalAmount', 'totalBoletaServicios', 'totalBoletaHonorarios', 'specificTax'];
 
 /**
@@ -31,7 +30,6 @@ export function deriveRowsFromQueue(queue, savedInvoices = [], savedKeys = []) {
       file: q.file,
       fileName: q.name,
       mimeType: q.mimeType,
-      tempPreviewUrl: q.tempPreviewUrl,
       isDuplicate: q.isDuplicate,
       ...q.extractedData,
       ...(q.review || {}),

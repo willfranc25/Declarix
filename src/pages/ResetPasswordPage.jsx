@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Restablecer contraseña</h1>
-          <p className="page-subtitle">Define una contraseña nueva para tu cuenta</p>
+          <p className="page-subtitle">Define una contraseña nueva para el acceso privado</p>
         </div>
       </div>
 

@@ -2,19 +2,17 @@
 
 ## Aplicar el cambio sin interrumpir el trabajo
 
-1. Confirmar las identidades vigentes que conservarán acceso. Desactivar el registro
-   público en el dashboard de Auth del proyecto alojado antes de quitar la cuota
-   comercial en producción; `supabase/config.toml` solo configura el entorno local.
-   Mantener las sesiones, RLS y roles. No borrar usuarios ni empresas.
+1. La migración conserva las identidades vigentes y rechaza altas nuevas en
+   `auth.users`. También se puede desactivar el interruptor de registro en Auth
+   para presentar el mensaje nativo de Supabase. Se conservan sesiones y RLS.
 2. Verificar el consumo real de la organización en Supabase. La migración elimina
    la cuota interna de preparación, no amplía la cuota de Supabase ni cambia
    los límites por archivo, las cargas en vuelo o el presupuesto de OCR.
-   Posponer la aplicación en producción si no hay espacio físico suficiente.
 3. En datos de prueba, verificar inicio con contraseña, enlace mágico sin alta,
    creación de empresa, carga, extracción, revisión, exportación y descarga.
    El detalle de un comprobante guardado no solicita su imagen al abrirse.
-   Las imágenes operativas de la cola y revisión siguen disponibles; no quitar
-   las fuentes que usan el OCR y la revisión antes del traspaso.
+   La cola, revisión, detalle y diagnóstico descargan solo a petición. El
+   trabajador ya no genera vistas previas y sigue leyendo los originales.
 
 ## Archivo fuera de Supabase
 
@@ -22,11 +20,21 @@
   de la franquicia no requiere cuota fija de Supabase Pro; R2 requiere activar
   facturación, y el exceso puede cobrarse. Usar credenciales de servidor acotadas
   al bucket, carga/descarga firmadas con vencimiento corto y sin enlaces públicos.
-- **Sin activar facturación:** conservar originales en un archivo local cifrado,
-  más una segunda copia independiente (disco externo o carpeta privada de Drive
-  para la copia cifrada si hay espacio). En Declarix permanece la referencia
-  de archivo; se abre manualmente. Esta opción no mueve por sí sola la ingestión
-  u OCR: seguir usando un área temporal de Supabase para cargas nuevas.
+- **Archivo local:** conservar los originales en una carpeta privada de Windows
+  y una segunda copia en un disco independiente. El índice HTML local enlaza cada
+  archivo y permite buscar por proveedor, folio o referencia. El script
+  `scripts/archive-originals.mjs` copia un inventario privado mediante Storage
+  API y verifica cada descarga por tamaño y SHA-256. La carpeta y el inventario
+  contienen datos reales y se guardan fuera del repositorio.
+
+  Para copiar, guardar el inventario como `Inventario.json` en la carpeta local
+  y ejecutar `node scripts/archive-originals.mjs <carpeta> copy` con
+  `DECLARIX_ARCHIVE_URL` y `DECLARIX_ARCHIVE_KEY` en el entorno. La clave puede
+  ser publicable si también se proporciona una sesión del propietario mediante
+  `DECLARIX_ARCHIVE_EMAIL` y `DECLARIX_ARCHIVE_PASSWORD`; mantener las
+  credenciales fuera de Git y de las salidas de terminal. Ejecutar el mismo
+  comando con `verify` para comprobar la copia sin conectarse a la nube.
+  La ingestión y el OCR siguen usando Supabase temporalmente.
 
 Antes de eliminar objetos de Supabase:
 

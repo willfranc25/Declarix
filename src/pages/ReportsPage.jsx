@@ -72,7 +72,7 @@ export default function ReportsPage() {
   const [mapping, setMapping] = useState(DEFAULT_MAPPING);
   const [showConfig, setShowConfig] = useState(false);
   const [format, setFormat] = useState("rendicion");
-  const [originals, setOriginals] = useState(true);
+  const [originals, setOriginals] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [closed, setClosed] = useState(false);

@@ -26,6 +26,7 @@ let rutMigration;
 let archiveMigration;
 let duplicateMigration;
 let missingFolioMigration;
+let personalMigration;
 for (const file of (
   await readdir(new URL("../supabase/migrations/", import.meta.url))
 ).sort()) {
@@ -44,6 +45,7 @@ for (const file of (
   if (file.endsWith('_archive_legacy_receipt_duplicates.sql')) { archiveMigration=sql; continue; }
   if (file.endsWith('_normalize_receipt_duplicate_folios.sql')) { duplicateMigration=sql; continue; }
   if (file.endsWith('_manual_missing_folio_marker.sql')) { missingFolioMigration=sql; continue; }
+  if (file.endsWith('_personal_workspace.sql')) { personalMigration=sql; continue; }
   try {
     await db.exec(sql);
   } catch (err) {
@@ -70,6 +72,12 @@ assert.equal(
     .rows[0].n,
   2,
 );
+await db.exec(personalMigration);
+await assert.rejects(
+  db.query("insert into auth.users(id,email) values(gen_random_uuid(),'new@example.test')"),
+  /espacio privado/,
+);
+assert.equal((await db.query("select count(*)::int n from auth.users")).rows[0].n, 2);
 async function asUser(id) {
   await db.exec("reset role");
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);

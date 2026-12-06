@@ -72,6 +72,14 @@ export const createDocumentsHandler = (getDb = adminClient) => async (req, res) 
         .single(),
     );
     if (!job) throw new Error("JOB_NOT_FOUND");
+    if (body.action === "download") {
+      if (!["uploaded", "queued", "processing", "ready", "saved", "failed"].includes(job.status))
+        return res.status(404).json({ error: "El original todavía no está disponible." });
+      const signed = checked(await db.storage.from("documents").createSignedUrl(job.object_path, 120, {
+        download: job.filename,
+      }));
+      return res.status(200).json({ url: signed.signedUrl });
+    }
     // Older cached clients use "enqueue" after uploading. It now only stages
     // the validated original; only the explicit "start" action queues work.
     if (body.action === "complete" || body.action === "enqueue") {
@@ -118,7 +126,7 @@ export const createDocumentsHandler = (getDb = adminClient) => async (req, res) 
       } catch { console.error('[documents] duplicate cleanup failed', { code: 'DUPLICATE_CLEANUP_FAILED' }); }
     }
     // Diagnose failures without logging tokens, filenames, object paths or SQL.
-    const action = ["prepare", "complete", "enqueue", "start", "retry", "cancel"].includes(req.body?.action) ? req.body.action : "unknown";
+    const action = ["prepare", "complete", "enqueue", "start", "retry", "cancel", "download"].includes(req.body?.action) ? req.body.action : "unknown";
     if (err.status !== 401) console.error("[documents] request failed", {
       action, code: /^[A-Z0-9_]{1,40}$/i.test(err.code || "") ? err.code : "REQUEST_FAILED",
     });
