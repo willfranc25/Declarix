@@ -43,7 +43,6 @@ export default function PortfolioPage() {
             ...payload,
             accountant_id: user.id,
             created_by: user.id,
-            plan_id: "free",
           });
     setBusy(false);
     if (err) {

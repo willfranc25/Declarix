@@ -1,11 +1,10 @@
 import DocumentActivity from '../components/DocumentActivity';
 import DocumentEditor from '../components/DocumentEditor';
-import DocumentPreview from '../components/DocumentPreview';
+import OriginalDownload from '../components/OriginalDownload';
 import { hasRutConfirmation } from '../utils/documentRules';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import useInvoiceStore from '../store/invoiceStore';
-import { getStorageProvider } from '../services/storage/StorageProvider';
 import { formatCurrency, formatDate, formatDateTime, getStatusLabel, getStatusVariant } from '../utils/formatters';
 import Icon from '../components/ui/Icon';
 import { ConfirmDialog } from '../components/ui/Modal';
@@ -17,22 +16,11 @@ export default function InvoiceDetailPage() {
   const { invoices, loadInvoice, updateInvoice, deleteInvoice } = useInvoiceStore();
 
   const [editing,setEditing] = useState(false);
-  const [mimeType,setMimeType] = useState('');
-  const [imageUrl, setImageUrl] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const { addToast } = useToast();
 
   useEffect(() => { loadInvoice(id).catch((err) => addToast(err.message, 'error')); }, [id, loadInvoice]);
-
-  useEffect(() => {
-    let current=true, url=null;
-    getStorageProvider().getImage(id).then(blob=>{
-      if(!current||!blob)return;
-      url=URL.createObjectURL(blob);setImageUrl(url);setMimeType(blob.type);
-    }).catch(err=>{if(current)addToast('No se pudo cargar el original: '+err.message,'error');});
-    return()=>{current=false;if(url)URL.revokeObjectURL(url);};
-  }, [id]);
 
   const invoice = invoices.find((inv) => inv.id === id);
 
@@ -107,21 +95,7 @@ export default function InvoiceDetailPage() {
       {editing && <DocumentEditor invoice={invoice} onClose={()=>setEditing(false)} />}
       {/* Detail split */}
       <div className="detail-split">
-        {/* Image */}
-        <div>
-          {imageUrl ? (
-            <div className="detail-image-wrapper">
-              <DocumentPreview src={imageUrl} mimeType={mimeType} title="Comprobante original" />
-            </div>
-          ) : (
-            <div className="card" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-              <div className="empty-state-icon">
-                <Icon name="photo" size={24} />
-              </div>
-              <p className="text-muted mt-4">Sin imagen adjunta</p>
-            </div>
-          )}
-        </div>
+        <OriginalDownload key={id} id={id} />
 
         {/* Info */}
         <div className="card">

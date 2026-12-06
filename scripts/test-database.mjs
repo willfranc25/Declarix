@@ -375,7 +375,7 @@ await fail(
   /cambiar el origen/,
 );
 await asUser(a);
-await db.query("insert into public.organizations(name,plan_id) values('Empresa A3','free')");
+await db.query("insert into public.organizations(name) values('Empresa A3')");
 console.log(
   "PASS: all migrations, two-account RLS, two-company isolation, closed periods, duplicate guards, export snapshots, extraction queue without billing quotas, provider pacing.",
 );
@@ -391,6 +391,8 @@ await admin();
 assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='document-previews'")).rows[0].n,1);
 console.log('PASS: preview bucket is private and accessible only through the authorized server.');
 const largeJob = '55555555-5555-4555-8555-555555555555';
+// Existing commercial caps (including already-used accounts) no longer block preparation.
+await db.query('update public.accountant_accounts set storage_limit_bytes=1 where user_id=$1', [a]);
 const sizeBefore = (await db.query('select storage_bytes from public.accountant_accounts where user_id=$1', [a])).rows[0].storage_bytes;
 await db.query('select public.prepare_extraction($1,$2,$3,$4,$5,$6)', [a, ca, largeJob, 'large.jpg', 'image/jpeg', 30 * 1024 * 1024]);
 assert.equal(Number((await db.query('select storage_bytes from public.accountant_accounts where user_id=$1', [a])).rows[0].storage_bytes) - Number(sizeBefore), 30 * 1024 * 1024);
@@ -412,7 +414,7 @@ await asUser(a);
 await fail(() => db.query('select * from private.identifier_repairs'), /permission denied/);
 await fail(() => db.query('select public.identifier_repair_control()'), /permission denied/);
 await fail(() => commitRepair(largeJob, repairedResult, originalResult), /permission denied/);
-console.log('PASS: 30 MiB originals, MIME-specific bounds, byte quota, owner isolation and private optimistic repair audit.');
+console.log('PASS: 30 MiB originals, MIME-specific bounds, no commercial byte cap, owner isolation and private optimistic repair audit.');
 await admin();
 const stagedIds=[];
 for(let index=0;index<25;index++){

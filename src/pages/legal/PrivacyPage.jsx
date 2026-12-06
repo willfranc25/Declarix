@@ -17,7 +17,7 @@ export default function PrivacyPage() {
 
       <h2>2. Datos que tratamos</h2>
       <ul>
-        <li><strong>Cuenta:</strong> correo electrónico y contraseña (cifrada).</li>
+        <li><strong>Cuenta:</strong> correo electrónico y credenciales gestionadas por el proveedor de autenticación.</li>
         <li>
           <strong>Comprobantes:</strong> imágenes de boletas/facturas y los datos
           extraídos de ellas (RUT y nombre de proveedores, montos, fechas, tipos
@@ -83,10 +83,6 @@ export default function PrivacyPage() {
         vigencia.
       </p>
 
-      <p style={{ marginTop: 'var(--space-6)', fontStyle: 'italic' }}>
-        Nota: este documento es un borrador inicial y debe ser revisado por un
-        abogado antes del lanzamiento comercial.
-      </p>
     </LegalLayout>
   );
 }
