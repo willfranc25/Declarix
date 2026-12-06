@@ -8,7 +8,6 @@ import {
 import { EXPENSE_TYPES } from "../src/data/expenseTypes.js";
 import { validateRut } from "../src/utils/rutValidator.js";
 import { FORMAT_PROMPT, formatEntry, recordReceiptFormats } from "./receiptFormats.js";
-import { storeDocumentPreview } from "./documentPreview.js";
 import { FOCUSED_PROMPT, normalizeElectronicFolio, unverifiedFolio } from "./focusedReading.js";
 import { readIdentifiers } from "./identifierReading.js";
 const stringFields = [
@@ -88,7 +87,6 @@ export async function runOne(
     errorCode = null,
     retry = null;
   let formatProfiles = [];
-  let previewTask;
   let metrics = {
     model: "xml",
     promptTokens: 0,
@@ -111,14 +109,6 @@ export async function runOne(
       await db.storage.from("documents").download(job.object_path),
     );
     const bytes = Buffer.from(await blob.arrayBuffer());
-    if (job.mime_type.startsWith("image/")) {
-      // Use bytes already downloaded for extraction, concurrently with the AI.
-      // A derivative failure must never turn a successful extraction into an error.
-      previewTask = Promise.all(["review", "detail"].map(variant =>
-        storeDocumentPreview(db, job, bytes, variant).catch(() => {
-          console.warn("[document-preview] preparation failed", { jobId: job.id, variant });
-        })));
-    }
     if (/xml$/.test(job.mime_type))
       result = { documents: parseDTE(bytes.toString("utf8")) };
     else {
@@ -290,7 +280,6 @@ export async function runOne(
       err.retryAfter,
     );
   }
-  await previewTask;
   metrics.durationMs = Date.now() - started;
   const finished = checked(
     await db.rpc("finish_extraction", {

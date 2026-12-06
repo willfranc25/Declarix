@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { developerRequest } from "../services/developerFormats";
-import DocumentPreview from "../components/DocumentPreview";
 import "../styles/developerFormats.css";
 
 const statuses = { new: "Nuevo", needs_review: "Requiere revisión", reviewed: "Revisado", ignored: "Ignorado" };
@@ -56,7 +55,7 @@ function FormatReview({ format, onSaved }) {
         </tbody></table>
         <button className="btn btn-secondary" onClick={() => { setSample(null); setSampleKey(""); }}>Cerrar ejemplo</button>
       </div>
-      <DocumentPreview src={sample.url} mimeType={sample.mimeType} title={sample.filename} />
+      {sample.url && <a className="btn btn-secondary" href={sample.url} rel="noreferrer">Descargar original</a>}
     </div>}
   </section>;
 }

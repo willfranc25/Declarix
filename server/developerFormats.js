@@ -32,7 +32,7 @@ export async function handleDeveloperFormats(req, res, db) {
       const sample = checked(await db.rpc("developer_format_sample", { p_user: user.id, p_job: jobId, p_index: index }));
       if (!sample) return res.status(404).json({ error: "Ejemplo no disponible." });
       const { path, ...metadata } = sample;
-      const signed = checked(await db.storage.from("documents").createSignedUrl(path, 600));
+      const signed = checked(await db.storage.from("documents").createSignedUrl(path, 600, { download: true }));
       return res.status(200).json({ ...metadata, url: signed.signedUrl });
     }
     return res.status(400).json({ error: "Acción inválida." });

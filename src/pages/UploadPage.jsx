@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useUploadQueueStore from '../store/uploadQueueStore';
 import Icon from '../components/ui/Icon';
-import { ImageLightbox } from '../components/ui/ImageViewer';
+import OriginalDownload from '../components/OriginalDownload';
 import { useToast } from '../components/ui/Toast';
 import { documentMimeType, uploadLimit } from '../utils/uploadLimits';
 import {documentErrors} from '../utils/documentRules';
@@ -22,44 +22,6 @@ function getReviewState(item) {
   const data = { ...item.extractedData, ...(item.review || {}) };
   const errors = Object.values(documentErrors(data));
   return { needsReview: errors.length > 0, reasons: errors };
-}
-
-function QueueThumbnail({ item, onOpen, large = false }) {
-  const buttonRef = useRef(null);
-  useEffect(() => {
-    if (!['done', 'uploaded'].includes(item.status) || !item.mimeType?.startsWith('image/') || item.tempPreviewUrl) return undefined;
-    const button = buttonRef.current;
-    const load = () => { void useUploadQueueStore.getState().ensurePreview(item.jobId).catch(() => {}); };
-    if (!button || !window.IntersectionObserver) { load(); return undefined; }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) { load(); observer.disconnect(); }
-    }, { rootMargin: '120px' });
-    observer.observe(button);
-    return () => observer.disconnect();
-  }, [item.jobId, item.mimeType, item.status, item.tempPreviewUrl]);
-  const open = async () => {
-    if (!item.mimeType?.startsWith('image/') || !['done', 'uploaded'].includes(item.status)) return;
-    try {
-      const store = useUploadQueueStore.getState();
-      const readyDetail = store.getReadyDetailPreview(item.jobId);
-      const src = readyDetail || item.tempPreviewUrl || await store.ensurePreview(item.jobId);
-      if (!src) return;
-      const opening = { src, title: item.name, jobId: item.jobId, request: Symbol(), preloaded: store.isPreviewDecoded(item.jobId, src) };
-      onOpen(opening);
-      if (readyDetail) return;
-      const detail = await store.ensureDetailPreview(item.jobId);
-      onOpen(current => current?.request === opening.request ? { ...current, upgradeSrc: detail } : current);
-    } catch { /* La revisión conserva el original aunque falle esta vista previa. */ }
-  };
-  return <button ref={buttonRef} type="button" onClick={open} title="Ver boleta ampliada" aria-label={`Ampliar ${item.name}`}
-    disabled={!item.mimeType?.startsWith('image/') || !['done', 'uploaded'].includes(item.status)}
-    style={{ width: large ? '100%' : 44, height: large ? 160 : 44, borderRadius: 6, overflow: 'hidden', flexShrink: 0,
-      background: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border)',
-      padding: 0, cursor: ['done', 'uploaded'].includes(item.status) ? 'zoom-in' : 'default', minWidth: 44, minHeight: 44 }}>
-    {item.tempPreviewUrl && item.mimeType?.startsWith('image/')
-      ? <img src={item.tempPreviewUrl} alt={`Miniatura de ${item.name}`} style={{ width: '100%', height: '100%', objectFit: large ? 'contain' : 'cover' }} />
-      : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--color-text-muted)' }}><Icon name="document" size={20} /></div>}
-  </button>;
 }
 
 export default function UploadPage() {
@@ -85,13 +47,6 @@ export default function UploadPage() {
 
   const [isDragging, setIsDragging] = useState(false);
   const [globalError, setGlobalError] = useState(null);
-  // Miniatura ampliada: { src, title } | null
-  const [preview, setPreview] = useState(null);
-  useEffect(() => {
-    if (!preview?.jobId) return undefined;
-    return useUploadQueueStore.getState().pinDetailPreview(preview.jobId);
-  }, [preview?.jobId]);
-
   const { addToast } = useToast();
   const busy = Boolean(uploadProgress || isStarting);
   const uploadPercent = uploadProgress ? Math.round(uploadProgress.done / uploadProgress.total * 100) : 0;
@@ -346,7 +301,6 @@ export default function UploadPage() {
         {uploadProgress && <p className="text-sm text-muted" role="status">Espera a que termine la subida antes de confirmar.</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 16 }}>
           {uploadedFiles.map(item => <article key={item.id} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 12, minWidth: 0 }}>
-            <QueueThumbnail item={item} onOpen={setPreview} large />
             <p className="text-sm font-semibold" style={{ overflowWrap: 'anywhere', margin: '8px 0 4px' }}>{item.name}</p>
             <div className="flex justify-between items-center gap-2">
               <span className="text-xs text-muted">{(item.size / 1024 / 1024).toFixed(2)} MB</span>
@@ -354,6 +308,7 @@ export default function UploadPage() {
               <button className="btn btn-ghost btn-sm" title="Quitar archivo" aria-label={`Quitar ${item.name}`}
                 disabled={Boolean(uploadProgress || isStarting)} onClick={() => handleRemoveItem(item.id)}><Icon name="x" size={16} /></button>
             </div>
+            <OriginalDownload compact jobId={item.jobId} filename={item.name} />
           </article>)}
         </div>
         <p className="text-xs text-muted">Puedes agregar más archivos o quitar alguno antes de confirmar. Si sales de la app, quedarán pendientes hasta que pulses Extraer.</p>
@@ -429,7 +384,7 @@ export default function UploadPage() {
           {isProcessing && (
             <p className="text-xs text-muted" style={{ margin: 0 }}>
               Extrayendo en segundo plano — puedes navegar a otras páginas o cerrar la ventana:
-              el avance queda guardado en tu cuenta.
+              el avance queda guardado.
             </p>
           )}
         </div>
@@ -455,8 +410,7 @@ export default function UploadPage() {
                 flexWrap: 'wrap',
               }}
             >
-              {/* Miniatura (clic para ampliar con zoom) */}
-              <QueueThumbnail item={item} onOpen={setPreview} />
+              <Icon name="document" size={20} />
 
               {/* Detalles */}
               <div style={{ flex: 1, minWidth: 200 }}>
@@ -552,9 +506,6 @@ export default function UploadPage() {
         </span>
       </div>
 
-      {preview && (
-        <ImageLightbox src={preview.src} preloaded={preview.preloaded} upgradeSrc={preview.upgradeSrc} title={preview.title} onClose={() => setPreview(null)} />
-      )}
     </div>
   );
 }

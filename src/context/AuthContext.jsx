@@ -46,20 +46,12 @@ export function AuthProvider({ children }) {
     return { data, error };
   };
 
-  const signup = async (email, password) => {
-    if (!supabase) return noClientError;
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-    return { data, error };
-  };
-
   const loginWithMagicLink = async (email) => {
     if (!supabase) return noClientError;
     const { data, error } = await supabase.auth.signInWithOtp({
       email,
       options: {
+        shouldCreateUser: false,
         emailRedirectTo: window.location.origin,
       },
     });
@@ -97,7 +89,6 @@ export function AuthProvider({ children }) {
     session,
     loading,
     login,
-    signup,
     loginWithMagicLink,
     logout,
     resetPassword,

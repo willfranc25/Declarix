@@ -3,8 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import Icon from '../components/ui/Icon';
 
 export default function LoginPage() {
-  const { login, signup, loginWithMagicLink, resetPassword } = useAuth();
-  const [isLogin, setIsLogin] = useState(true);
+  const { login, loginWithMagicLink, resetPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -17,12 +16,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      let result;
-      if (isLogin) {
-        result = await login(email, password);
-      } else {
-        result = await signup(email, password);
-      }
+      const result = await login(email, password);
 
       if (result.error) {
         setError(result.error.message);
@@ -65,15 +59,6 @@ export default function LoginPage() {
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const switchMode = (mode) => {
-    const newIsLogin = mode === 'login';
-    if (newIsLogin !== isLogin) {
-      setIsLogin(newIsLogin);
-      setError('');
-      setShowMagicLink(false);
     }
   };
 
@@ -194,8 +179,8 @@ export default function LoginPage() {
         {/* Panel derecho: formulario */}
         <div className="login-form-panel">
           <div className="login-card">
-            <h1 className="login-title">{isLogin ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}</h1>
-            <p className="login-subtitle">{isLogin ? 'Ingresa tus datos para continuar.' : 'Crea tu cuenta para organizar tus documentos.'}</p>
+            <h1 className="login-title">Acceso a Declarix</h1>
+            <p className="login-subtitle">Espacio privado para organizar tus comprobantes.</p>
 
             {error && (
               <div style={{
@@ -215,7 +200,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <form onSubmit={showMagicLink ? handleMagicLink : handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               <div className="form-group">
                 <label htmlFor="email" className="form-label">Correo electrónico</label>
                 <input
@@ -231,7 +216,7 @@ export default function LoginPage() {
                 />
               </div>
 
-              {(!isLogin || !showMagicLink) && (
+              {!showMagicLink && (
                 <div className="form-group" style={{ animation: 'slideUp 0.25s ease-out' }}>
                   <label htmlFor="password" className="form-label">Contraseña</label>
                   <input
@@ -243,13 +228,13 @@ export default function LoginPage() {
                     placeholder="Mínimo 6 caracteres"
                     required={!showMagicLink}
                     minLength={6}
-                    autoComplete={isLogin ? "current-password" : "new-password"}
+                    autoComplete="current-password"
                     disabled={loading}
                   />
                 </div>
               )}
 
-              {isLogin && !showMagicLink && (
+              {!showMagicLink && (
                 <div className="login-options-row">
                   <button
                     type="button"
@@ -273,7 +258,7 @@ export default function LoginPage() {
                 style={{ width: '100%', marginTop: 'var(--space-2)' }}
                 disabled={loading}
               >
-                {loading ? 'Procesando...' : (isLogin ? 'Iniciar sesión' : 'Registrarme')}
+                {loading ? 'Procesando...' : showMagicLink ? 'Enviar enlace a mi correo' : 'Iniciar sesión'}
               </button>
             </form>
 
@@ -289,38 +274,6 @@ export default function LoginPage() {
                 {showMagicLink ? 'Volver a usar contraseña' : 'Iniciar con enlace mágico'}
               </button>
 
-              {showMagicLink && (
-                <form onSubmit={handleMagicLink} style={{ animation: 'slideUp 0.3s ease-out' }}>
-                  <button
-                    type="submit"
-                    className="btn btn-ghost"
-                    style={{ width: '100%' }}
-                    disabled={loading}
-                  >
-                    {loading ? 'Enviando...' : 'Enviar enlace a mi correo'}
-                  </button>
-                </form>
-              )}
-            </div>
-
-            <div style={{
-              marginTop: 'var(--space-6)',
-              textAlign: 'center',
-              fontSize: 'var(--font-size-sm)',
-              color: 'var(--color-text-secondary)'
-            }}>
-              {isLogin ? '¿No tienes una cuenta?' : '¿Ya tienes una cuenta?'} {' '}
-              <button
-                type="button"
-                onClick={() => switchMode(isLogin ? 'register' : 'login')}
-                style={{
-                  background: 'none', border: 'none', padding: 0,
-                  color: 'var(--color-accent-light)',
-                  fontWeight: '600', cursor: 'pointer'
-                }}
-              >
-                {isLogin ? 'Regístrate' : 'Inicia sesión'}
-              </button>
             </div>
           </div>
         </div>

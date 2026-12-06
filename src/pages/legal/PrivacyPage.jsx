@@ -17,13 +17,13 @@ export default function PrivacyPage() {
 
       <h2>2. Datos que tratamos</h2>
       <ul>
-        <li><strong>Cuenta:</strong> correo electrónico y contraseña (cifrada).</li>
+        <li><strong>Acceso privado:</strong> correo electrónico y credenciales gestionadas por el proveedor de autenticación.</li>
         <li>
           <strong>Comprobantes:</strong> imágenes de boletas/facturas y los datos
           extraídos de ellas (RUT y nombre de proveedores, montos, fechas, tipos
           de gasto). Pueden incluir datos de terceros (tus proveedores).
         </li>
-        <li><strong>Uso:</strong> registros técnicos de operaciones (extracciones, exportaciones) asociados a tu cuenta, usados para operar el servicio y resolver errores.</li>
+        <li><strong>Uso:</strong> registros técnicos de operaciones (extracciones, exportaciones) usados para operar el servicio y resolver errores.</li>
         <li><strong>Errores:</strong> si ocurre una falla, registramos información técnica del error para diagnosticarla.</li>
         <li><strong>Diagnóstico de formatos:</strong> guardamos características del diseño, campos con errores y referencias a ejemplos ya almacenados. El equipo autorizado puede revisar el original y sus correcciones para resolver problemas de extracción; ese acceso queda registrado. No duplicamos las imágenes para el catálogo.</li>
       </ul>
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
 
       <h2>5. Aislamiento y seguridad</h2>
       <ul>
-        <li>Cada cuenta de contador tiene acceso a sus empresas; las políticas de base de datos restringen el acceso de otras cuentas.</li>
+        <li>Las políticas de base de datos limitan el acceso a las empresas del espacio autorizado.</li>
         <li>Las imágenes se almacenan en carpetas privadas por usuario; no hay URLs públicas.</li>
         <li>Cifrado en tránsito (TLS) y en reposo en la infraestructura de los proveedores.</li>
         <li>Las claves de los proveedores de IA viven solo en el servidor, nunca en tu navegador.</li>
@@ -59,11 +59,9 @@ export default function PrivacyPage() {
 
       <h2>6. Conservación</h2>
       <p>
-        Conservamos tus datos mientras tu cuenta esté activa. Eliminar un comprobante
+        Conservamos los comprobantes para su consulta y respaldo. Eliminar un comprobante
         de la lista o archivar una empresa conserva su original y auditoría; no equivale
-        a una solicitud de supresión. Puedes solicitar la eliminación definitiva por el canal de contacto. Al
-        cerrar tu cuenta, eliminamos o anonimizamos tus datos dentro de 60 días,
-        salvo obligación legal de conservación.
+        a una solicitud de supresión. Puedes solicitar la eliminación definitiva por el canal de contacto.
       </p>
 
       <h2>7. Tus derechos</h2>
@@ -83,10 +81,6 @@ export default function PrivacyPage() {
         vigencia.
       </p>
 
-      <p style={{ marginTop: 'var(--space-6)', fontStyle: 'italic' }}>
-        Nota: este documento es un borrador inicial y debe ser revisado por un
-        abogado antes del lanzamiento comercial.
-      </p>
     </LegalLayout>
   );
 }

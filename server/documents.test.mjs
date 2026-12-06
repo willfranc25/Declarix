@@ -56,3 +56,23 @@ test('only authenticated explicit confirmation submits a bounded company snapsho
   assert.equal(res.code,200);assert.equal(res.body.started,1);
   assert.deepEqual(f.calls,[{name:'start_uploaded_extractions',args:{p_user:'owner',p_company:companyId,p_jobs:[jobId]}}]);
 });
+test('signs only the requested authorized original and forces a download', async () => {
+  const f = await fixture();
+  const signatures = [];
+  f.db.storage.from = (bucket) => ({
+    createSignedUrl: async (path, seconds, options) => {
+      signatures.push({ bucket, path, seconds, options });
+      return { data: { signedUrl: 'https://example.test/original' } };
+    },
+  });
+  assert.equal((await f.invoke({ action: 'download', jobId }, {})).code, 401);
+  assert.equal((await f.invoke({ action: 'download', jobId })).code, 404);
+  assert.equal(signatures.length, 0);
+  Object.assign(f.job, { status: 'uploaded', filename: 'comprobante.png' });
+  const res = await f.invoke({ action: 'download', jobId, path: 'other/original' });
+  assert.equal(res.code, 200);
+  assert.deepEqual(signatures, [{
+    bucket: 'documents', path: f.job.object_path, seconds: 120, options: { download: f.job.filename },
+  }]);
+  assert.equal(f.calls.length, 0);
+});

@@ -123,7 +123,6 @@ declare module '*store/uploadQueueStore' {
     review?: Record<string, any> | null;
     isDuplicate: boolean;
     burstWaits: number;
-    tempPreviewUrl: string;
   }
   interface UploadQueueStore {
     reset: () => void;
@@ -140,14 +139,6 @@ declare module '*store/uploadQueueStore' {
     startUploaded: () => Promise<boolean>;
     lastBatchSummary: { at: number; done: number; errors: number; duplicates: number } | null;
     hydrate: () => Promise<void>;
-    ensurePreview: (jobId: string) => Promise<string | null>;
-    ensureReviewPreview: (jobId: string) => Promise<string | null>;
-    prefetchPreviews: (jobIds: string[]) => Promise<void>;
-    getReadyDetailPreview: (jobId: string) => string | null;
-    isPreviewDecoded: (jobId: string, url: string) => boolean;
-    pinDetailPreview: (jobId: string) => () => void;
-    ensureDetailPreview: (jobId: string) => Promise<string | null>;
-    ensureOriginal: (jobId: string) => Promise<string | null>;
     addFiles: (files: File[]) => Promise<number>;
     updateReview: (id: string, patch: Record<string, any>) => void;
     removeItem: (id: string) => void;

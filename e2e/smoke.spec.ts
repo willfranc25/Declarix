@@ -6,17 +6,15 @@ import { test, expect } from '@playwright/test';
  * protegidas redirigen a /login: eso es exactamente lo que se valida.
  */
 
-test('la raíz muestra la landing pública sin sesión', async ({ page }) => {
+test('la raíz abre el acceso privado sin inscripción pública', async ({ page }) => {
   await page.goto('/');
-  // No redirige: es la página pública de uso personal
-  await expect(page).not.toHaveURL(/\/login/);
-  await expect(page.locator('.landing-h1')).toContainText('rendición');
-  await expect(page.locator('.landing-trust')).toContainText('uso personal');
-  await expect(page.locator('.landing')).toContainText('no tiene planes ni cobros por suscripción');
-  await expect(page.locator('#precios')).toHaveCount(0);
-  // CTA lleva al login
-  await page.getByRole('link', { name: 'Crear cuenta gratis' }).first().click();
   await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByRole('heading', { name: 'Acceso a Declarix' })).toBeVisible();
+  await expect(page.getByText(/Regístrate|Crear cuenta|suscripción/i)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Iniciar con enlace mágico' }).click();
+  await expect(page.getByLabel('Correo electrónico')).toBeVisible();
+  await expect(page.getByLabel('Contraseña', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Enviar enlace a mi correo' })).toBeVisible();
 });
 
 test('las páginas legales son públicas', async ({ page }) => {
@@ -30,7 +28,7 @@ test('la página de login muestra la marca y el formulario', async ({ page }, te
   await page.goto('/login');
 
   await expect(page).toHaveTitle(/Declarix/);
-  await expect(page.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Acceso a Declarix' })).toBeVisible();
   // En móvil el panel de marca se oculta para dejar espacio al formulario.
   if (testInfo.project.name !== 'mobile')
     await expect(page.locator('.login-brand-logo')).toContainText('Declarix');
