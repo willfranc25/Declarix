@@ -1,14 +1,17 @@
 # Tests E2E (Playwright)
 
-## Smoke (sin backend) — corren siempre
+## Navegador con datos de prueba
 
 ```bash
-npm run build
-npx playwright test --project=chromium
+VITE_SUPABASE_URL=https://declarix-test.supabase.co VITE_SUPABASE_ANON_KEY=fixture-public-key pnpm exec vite build
+pnpm exec playwright test
 ```
 
-Validan el shell de la app contra `vite preview`: routing, redirección a
-login, branding, ausencia de errores de consola. No necesitan Supabase.
+La integración continua ejecuta escritorio y móvil con Chromium. El flujo de
+extracción también se prueba con WebKit en un perfil de iPhone. Además del
+acceso privado, la suite confirma 70 archivos desde la pantalla real de carga,
+comprueba que el toque no mueva el botón y verifica el reintento tras un fallo.
+Las respuestas de sesión, cola y extracción se simulan en el navegador.
 
 ## Flujo completo (staging) — requieren infraestructura
 

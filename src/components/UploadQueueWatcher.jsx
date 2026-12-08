@@ -11,6 +11,7 @@ import { useToast } from './ui/Toast';
 export default function UploadQueueWatcher() {
   const { activeCompany } = useCompany();
   const queueError = useUploadQueueStore(s => s.error);
+  const startError = useUploadQueueStore(s => s.startError);
   const uploading = useUploadQueueStore(s => Boolean(s.uploadProgress));
   useEffect(()=>{
     if(!uploading)return;
@@ -61,6 +62,6 @@ export default function UploadQueueWatcher() {
     );
   }, [lastBatchSummary, addToast]);
 
-  return queueError ? <div className="queue-global-error" role="alert" style={{position:"fixed",bottom:80,right:20,zIndex:60,maxWidth:400,padding:16,background:"var(--color-bg-secondary)",border:"1px solid var(--color-danger)",borderRadius:8}}>{queueError}<button aria-label="Cerrar aviso" className="btn btn-ghost" onClick={() => useUploadQueueStore.setState({error:null})}>×</button></div> : null;
+  return queueError && queueError !== startError ? <div className="queue-global-error" role="alert" style={{position:"fixed",bottom:80,right:20,zIndex:60,maxWidth:400,padding:16,background:"var(--color-bg-secondary)",border:"1px solid var(--color-danger)",borderRadius:8}}>{queueError}<button aria-label="Cerrar aviso" className="btn btn-ghost" onClick={() => useUploadQueueStore.setState({error:null})}>×</button></div> : null;
 }
 

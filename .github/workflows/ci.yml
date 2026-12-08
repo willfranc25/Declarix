@@ -70,10 +70,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium webkit
 
       - name: Build
         run: pnpm exec vite build
+        env:
+          VITE_SUPABASE_URL: https://declarix-test.supabase.co
+          VITE_SUPABASE_ANON_KEY: fixture-public-key
 
       - name: Run E2E tests
-        run: pnpm exec playwright test --project=chromium
+        run: pnpm exec playwright test
