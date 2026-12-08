@@ -22,6 +22,10 @@ describe('extraction confirmation', () => {
     fetch.mockResolvedValue({ ok: false, json: async () => ({ error: 'No tienes acceso a esta empresa.' }) });
     await expect(documentRequest('start', {})).rejects.toThrow('No tienes acceso a esta empresa.');
   });
+  it('rejects a response that does not actually confirm the batch', async () => {
+    fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+    await expect(documentRequest('start', {})).rejects.toThrow('No se pudo verificar la confirmación');
+  });
   it('bounds a stalled session lookup and prevents a late request after timeout', async () => {
     vi.useFakeTimers();
     let release;

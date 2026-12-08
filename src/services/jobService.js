@@ -28,7 +28,8 @@ async function sendDocumentRequest(action, payload, signal) {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  signal?.throwIfAborted();
+  // Some mobile browsers support AbortController without throwIfAborted().
+  if (signal?.aborted) throw new Error("Solicitud cancelada.");
   if (!session) throw new Error("Inicia sesión nuevamente.");
   const response = await fetch("/api/documents", {
     signal,
@@ -39,9 +40,13 @@ async function sendDocumentRequest(action, payload, signal) {
     },
     body: JSON.stringify({ action, ...payload }),
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => null);
   if (!response.ok)
-    throw Object.assign(new Error(data.error || "No se pudo completar la carga."), { code: data.code });
+    throw Object.assign(new Error(data?.error || (action === "start"
+      ? "No se pudo confirmar la extracción. Pulsa Extraer para reintentar."
+      : "No se pudo completar la operación.")), { code: data?.code });
+  if (action === "start" && (!Number.isInteger(data?.started) || data.started < 0))
+    throw new Error("No se pudo verificar la confirmación. Pulsa Extraer para reintentar.");
   return data;
 }
 export async function downloadJobOriginal(jobId) {

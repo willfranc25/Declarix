@@ -51,12 +51,7 @@ export default function UploadPage() {
   const busy = Boolean(uploadProgress || isStarting);
   const uploadPercent = uploadProgress ? Math.round(uploadProgress.done / uploadProgress.total * 100) : 0;
   const handleExtract = async () => {
-    if (await startUploaded()) {
-      addToast('Extracción iniciada. Puedes cerrar la app y continuará en segundo plano.', 'success');
-    } else {
-      const state = useUploadQueueStore.getState();
-      addToast(state.startError || 'Espera a que termine la carga actual antes de extraer.', 'error');
-    }
+    await startUploaded();
   };
 
   // Validar un archivo individual
@@ -166,6 +161,10 @@ export default function UploadPage() {
         .upload-page-container .queue-item {
           min-height: 44px;
         }
+        /* On touch, a long card must not move the controls during a tap. */
+        .upload-page-container .card:active {
+          transform: none;
+        }
         .upload-page-container .upload-animation {
           display: flex; flex-direction: column; align-items: center; gap: 14px;
           width: 100%; color: var(--color-accent);
@@ -207,7 +206,6 @@ export default function UploadPage() {
         </div>
       )}
       {storeError && storeError !== startError && <p className="alert alert-danger" role="alert">{storeError}</p>}
-      {startError && <p className="alert alert-danger" role="alert">{startError}</p>}
       {uploadErrors.length > 0 && <div className="alert alert-danger" role="alert">
         <strong>No se pudieron subir {uploadErrors.length} archivo(s):</strong>
         <ul>{uploadErrors.map((failure, index) => <li key={index}>{failure.name}: {failure.message}</li>)}</ul>
@@ -228,9 +226,9 @@ export default function UploadPage() {
           onClick={() => { if (!uploadProgress && !isStarting) fileInputRef.current?.click(); }}
           style={{ cursor: busy ? 'wait' : 'pointer' }}
         >
-          {busy ? <div className="upload-animation" role="status" aria-live="polite">
+          {uploadProgress ? <div className="upload-animation" role="status" aria-live="polite">
             <span className="spinner" aria-hidden="true" style={{ width: 42, height: 42 }} />
-            <strong>{uploadProgress ? `Subiendo archivos: ${uploadProgress.done} de ${uploadProgress.total}` : 'Iniciando extracción…'}</strong>
+            <strong>Subiendo archivos: {uploadProgress.done} de {uploadProgress.total}</strong>
             {uploadProgress && <>
               <div role="progressbar" aria-label="Archivos subidos" aria-valuemin={0} aria-valuemax={uploadProgress.total} aria-valuenow={uploadProgress.done}
                 style={{ width: 'min(100%, 360px)', height: 6, background: 'var(--color-border)', borderRadius: 6, overflow: 'hidden' }}>
@@ -262,7 +260,7 @@ export default function UploadPage() {
             cameraInputRef.current?.click();
           }}
         >
-          {busy ? <><span className="spinner" aria-hidden="true" style={{ width: 18, height: 18 }} /> {uploadProgress ? `Subiendo… ${uploadProgress.done} de ${uploadProgress.total}` : 'Iniciando extracción…'}</> : <><Icon name="camera" /> Tomar foto con la cámara</>}
+          {uploadProgress ? <><span className="spinner" aria-hidden="true" style={{ width: 18, height: 18 }} /> Subiendo… {uploadProgress.done} de {uploadProgress.total}</> : <><Icon name="camera" /> Tomar foto con la cámara</>}
         </button>
 
         {/* Selector de galería: sin `capture` para no forzar la cámara y permitir multiselección */}
@@ -287,46 +285,19 @@ export default function UploadPage() {
         />
       </div>
 
-      {uploadedFiles.length > 0 && <section className="card space-y-4" aria-labelledby="uploaded-files-title">
-        <div className="flex justify-between items-center flex-wrap gap-3">
-          <div>
-            <h2 id="uploaded-files-title" className="card-title">Archivos subidos ({uploadedFiles.length})</h2>
-            <p className="text-sm text-muted">Guardados correctamente. Todavía no se han extraído sus datos.</p>
-          </div>
-          <button className="btn btn-primary" disabled={Boolean(uploadProgress || isStarting)}
-            onClick={handleExtract}>
-            {isStarting ? <><span className="spinner" aria-hidden="true" style={{ width: 16, height: 16 }} /> Iniciando…</> : `Extraer (${uploadedFiles.length})`}
-          </button>
-        </div>
-        {uploadProgress && <p className="text-sm text-muted" role="status">Espera a que termine la subida antes de confirmar.</p>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 16 }}>
-          {uploadedFiles.map(item => <article key={item.id} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 12, minWidth: 0 }}>
-            <p className="text-sm font-semibold" style={{ overflowWrap: 'anywhere', margin: '8px 0 4px' }}>{item.name}</p>
-            <div className="flex justify-between items-center gap-2">
-              <span className="text-xs text-muted">{(item.size / 1024 / 1024).toFixed(2)} MB</span>
-              <span className="badge badge-success">Subido</span>
-              <button className="btn btn-ghost btn-sm" title="Quitar archivo" aria-label={`Quitar ${item.name}`}
-                disabled={Boolean(uploadProgress || isStarting)} onClick={() => handleRemoveItem(item.id)}><Icon name="x" size={16} /></button>
-            </div>
-            <OriginalDownload compact jobId={item.jobId} filename={item.name} />
-          </article>)}
-        </div>
-        <p className="text-xs text-muted">Puedes agregar más archivos o quitar alguno antes de confirmar. Si sales de la app, quedarán pendientes hasta que pulses Extraer.</p>
-      </section>}
-
       {/* Card de progreso (prototipo: caption pequeño + % en mono + barra fina) */}
       {totalFiles > 0 && (
         <div className="card space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-2">
             <div>
-              <h3 className="card-title flex items-center gap-2">
+              <h2 className="card-title flex items-center gap-2">
                 Progreso de procesamiento
                 {isProcessing && <span className="spinner" style={{ width: 14, height: 14 }} />}
-              </h3>
-              <p className="text-xs text-muted" style={{ marginTop: 2 }}>
+              </h2>
+              <p className="text-xs text-muted" role="status" style={{ marginTop: 2 }}>
                 {processedFiles} de {totalFiles} finalizados · {successfulFiles} listos
                 {failedFiles > 0 && <> · {failedFiles} con error</>}
-                {waitingFiles > 0 && <> · {waitingFiles} en cola</>}
+                {waitingFiles > 0 && <> · {waitingFiles} en cola o procesando</>}
                 {needsReviewFiles > 0 && (
                   <> · <span style={{ color: 'var(--color-warning)', fontWeight: 600 }}>{needsReviewFiles} para revisar</span></>
                 )}
@@ -380,15 +351,37 @@ export default function UploadPage() {
               Limpiar cola
             </button>
           </div>
-
-          {isProcessing && (
-            <p className="text-xs text-muted" style={{ margin: 0 }}>
-              Extrayendo en segundo plano — puedes navegar a otras páginas o cerrar la ventana:
-              el avance queda guardado.
-            </p>
-          )}
+          {isProcessing && <p className="text-xs text-muted">La extracción continúa en segundo plano. Puedes cerrar esta ventana.</p>}
         </div>
       )}
+
+      {uploadedFiles.length > 0 && <section className="card space-y-4" aria-labelledby="uploaded-files-title">
+        <div className="flex justify-between items-center flex-wrap gap-3">
+          <div>
+            <h2 id="uploaded-files-title" className="card-title">Archivos subidos ({uploadedFiles.length})</h2>
+            <p className="text-sm text-muted">Guardados correctamente. Todavía no se han extraído sus datos.</p>
+          </div>
+          <button type="button" className="btn btn-primary" disabled={busy} aria-busy={isStarting}
+            onClick={handleExtract}>
+            {isStarting ? <><span className="spinner" aria-hidden="true" style={{ width: 16, height: 16 }} /> Confirmando extracción…</> : `Extraer (${uploadedFiles.length})`}
+          </button>
+        </div>
+        {startError && <p className="alert alert-danger" role="alert">{startError}</p>}
+        {uploadProgress && <p className="text-sm text-muted" role="status">Espera a que termine la subida antes de confirmar.</p>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 16 }}>
+          {uploadedFiles.map(item => <article key={item.id} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 12, minWidth: 0 }}>
+            <p className="text-sm font-semibold" style={{ overflowWrap: 'anywhere', margin: '8px 0 4px' }}>{item.name}</p>
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-xs text-muted">{(item.size / 1024 / 1024).toFixed(2)} MB</span>
+              <span className="badge badge-success">Subido</span>
+              <button className="btn btn-ghost btn-sm" title="Quitar archivo" aria-label={`Quitar ${item.name}`}
+                disabled={Boolean(uploadProgress || isStarting)} onClick={() => handleRemoveItem(item.id)}><Icon name="x" size={16} /></button>
+            </div>
+            <OriginalDownload compact jobId={item.jobId} filename={item.name} />
+          </article>)}
+        </div>
+        <p className="text-xs text-muted">Puedes agregar más archivos o quitar alguno antes de confirmar. Si sales de la app, quedarán pendientes hasta que pulses Extraer.</p>
+      </section>}
 
       {/* Cola de archivos (card sin padding, filas separadas por hairline) */}
       {processingQueue.length > 0 && (
@@ -500,7 +493,7 @@ export default function UploadPage() {
       >
         <span style={{ fontWeight: 700, color: 'var(--color-accent)', flexShrink: 0 }}>Tip</span>
         <span>
-          Selecciona tus archivos, revisa las imágenes subidas y pulsa <strong>Extraer</strong>.
+          Revisa la lista de archivos subidos y pulsa <strong>Extraer</strong>.
           Desde ese momento la extracción continúa aunque cierres la ventana. Cuando termine, usa{' '}
           <strong style={{ color: 'var(--color-text-primary)' }}>Revisar todos</strong> para corregir e importar en lote.
         </span>
