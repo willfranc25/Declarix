@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
@@ -75,6 +75,14 @@ function PublicRoute({ children }) {
 }
 
 function AppRoutes() {
+  const { recovering } = useAuth();
+  const { pathname, hash, search } = useLocation();
+  const hashParams = new URLSearchParams(hash.slice(1));
+  const query = new URLSearchParams(search);
+  const expired = hashParams.get('error_code') === 'otp_expired' || query.get('error_code') === 'otp_expired';
+  if (pathname !== '/reset-password' && (recovering || expired)) {
+    return <Navigate to={expired ? '/reset-password?error_code=otp_expired' : '/reset-password'} replace />;
+  }
   return (
     <Routes>
       <Route path="/" element={<ProtectedRoute><AppLayout><Suspense fallback={<PageLoader />}><PortfolioPage /></Suspense></AppLayout></ProtectedRoute>} />
@@ -90,6 +98,7 @@ function AppRoutes() {
       />
       <Route path="/terminos" element={<Suspense fallback={<PageLoader />}><TermsPage /></Suspense>} />
       <Route path="/privacidad" element={<Suspense fallback={<PageLoader />}><PrivacyPage /></Suspense>} />
+      <Route path="/reset-password" element={<Suspense fallback={<PageLoader />}><ResetPasswordPage /></Suspense>} />
 
       {/* Protected routes */}
       <Route
@@ -108,7 +117,6 @@ function AppRoutes() {
                   <Route path="reports" element={<ReportsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="developer/formats" element={<DeveloperFormatsPage />} />
-                  <Route path="reset-password" element={<ResetPasswordPage />} />
                 </Routes>
               </Suspense>
             </AppLayout>

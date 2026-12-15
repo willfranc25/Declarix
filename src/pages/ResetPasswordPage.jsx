@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui/Toast';
 import Icon from '../components/ui/Icon';
@@ -10,15 +10,38 @@ import Icon from '../components/ui/Icon';
  * y lo redirige aquí; esta página solo pide la contraseña nueva.
  */
 export default function ResetPasswordPage() {
-  const { updatePassword } = useAuth();
+  const { user, loading: checkingSession, updatePassword, resetPassword } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const { hash, search, state } = useLocation();
+  const hasLinkError = [search, hash.slice(1)].some(value => {
+    const params = new URLSearchParams(value);
+    return params.has('error') || params.has('error_code') || params.has('error_description');
+  });
 
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState(state?.email ?? '');
+  const [sent, setSent] = useState(false);
+
+  async function sendLink(event) {
+    event.preventDefault();
+    setError('');
+    setSent(false);
+    setLoading(true);
+    try {
+      const result = await resetPassword(email.trim());
+      if (result.error) throw result.error;
+      setSent(true);
+    } catch {
+      setError('No se pudo pedir un enlace nuevo. Espera un momento e inténtalo otra vez.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,24 +64,38 @@ export default function ResetPasswordPage() {
         return;
       }
       addToast('Contraseña actualizada correctamente.', 'success');
-      navigate('/');
+      navigate('/', { replace: true });
+    } catch {
+      setError('No se pudo guardar la contraseña. Inténtalo otra vez.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6 animate-fade-in" style={{ maxWidth: 480, margin: '0 auto' }}>
+    <main className="space-y-6 animate-fade-in" style={{ maxWidth: 480, margin: '2rem auto', padding: '0 1rem' }}>
       <div className="page-header">
         <div>
           <h1 className="page-title">Restablecer contraseña</h1>
-          <p className="page-subtitle">Define una contraseña nueva para el acceso privado</p>
         </div>
       </div>
 
-      <form className="card space-y-4" onSubmit={handleSubmit}>
+      {checkingSession ? <p role="status">Verificando sesión…</p> : !user || hasLinkError ? (
+        <form className="card space-y-4" onSubmit={sendLink}>
+          <p>{hasLinkError ? 'El enlace venció o ya se usó. Pide uno nuevo.' : 'Escribe tu correo para recibir un enlace de recuperación.'}</p>
+          <label className="form-label" htmlFor="recovery-email">Correo electrónico</label>
+          <input id="recovery-email" className="form-input" type="email" autoComplete="email" required
+            value={email} onChange={event => setEmail(event.target.value)} />
+          <button type="submit" className="btn btn-primary w-full" disabled={loading}>
+            {loading ? 'Enviando…' : 'Enviar enlace de recuperación'}
+          </button>
+          {sent && <p role="status">Si el correo corresponde a un acceso existente, recibirás un enlace nuevo.</p>}
+          {error && <p role="alert">{error}</p>}
+          <Link to="/login">Volver a iniciar sesión</Link>
+        </form>
+      ) : <form className="card space-y-4" onSubmit={handleSubmit}>
         {error && (
-          <div className="alert alert-danger">
+          <div className="alert alert-danger" role="alert">
             <Icon name="alert" size={18} style={{ flexShrink: 0, marginTop: 2 }} />
             <div>{error}</div>
           </div>
@@ -109,7 +146,7 @@ export default function ResetPasswordPage() {
         <button type="submit" className="btn btn-primary w-full" disabled={loading} style={{ minHeight: '44px' }}>
           {loading ? <><div className="spinner" /> Guardando...</> : 'Guardar contraseña nueva'}
         </button>
-      </form>
-    </div>
+      </form>}
+    </main>
   );
 }

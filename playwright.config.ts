@@ -33,7 +33,7 @@ export default defineConfig({
     },
     {
       name: 'iphone-webkit',
-      testMatch: 'extraction.spec.ts',
+      testMatch: ['extraction.spec.ts', 'password-recovery.spec.ts'],
       use: { ...devices['iPhone 13'] },
     },
   ],

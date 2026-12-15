@@ -10,6 +10,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -23,10 +24,12 @@ export function AuthProvider({ children }) {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
-    });
+    }).catch(() => setLoading(false));
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      if (event === 'SIGNED_OUT') setRecovering(false);
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
@@ -81,6 +84,7 @@ export function AuthProvider({ children }) {
   const updatePassword = async (newPassword) => {
     if (!supabase) return noClientError;
     const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+    if (!error) setRecovering(false);
     return { data, error };
   };
 
@@ -88,6 +92,7 @@ export function AuthProvider({ children }) {
     user,
     session,
     loading,
+    recovering,
     login,
     loginWithMagicLink,
     logout,

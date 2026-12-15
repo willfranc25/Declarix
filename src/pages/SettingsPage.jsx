@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useCompany } from "../context/CompanyContext";
 import { supabase } from "../services/supabaseClient";
 import { cleanRut, validateRut } from "../utils/rutValidator";
@@ -92,6 +93,7 @@ export default function SettingsPage() {
         <p className="page-subtitle">
           {activeCompany.name} · Estas reglas solo se aplican a esta empresa.
         </p>
+        <Link className="btn btn-secondary" to="/reset-password">Cambiar contraseña</Link>
       </div>
       {message && (
         <p role="status" className="alert alert-info">

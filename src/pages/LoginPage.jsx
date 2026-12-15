@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Icon from '../components/ui/Icon';
 
 export default function LoginPage() {
-  const { login, loginWithMagicLink, resetPassword } = useAuth();
+  const { login, loginWithMagicLink } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -37,25 +38,6 @@ export default function LoginPage() {
         setError(result.error.message);
       } else {
         setError('Revisa tu email para el enlace mágico');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async () => {
-    setError('');
-    if (!email) {
-      setError('Escribe tu correo arriba y vuelve a pulsar "¿Olvidaste tu contraseña?".');
-      return;
-    }
-    setLoading(true);
-    try {
-      const result = await resetPassword(email);
-      if (result.error) {
-        setError(result.error.message);
-      } else {
-        setError(`Te enviamos un enlace a ${email} para restablecer tu contraseña.`);
       }
     } finally {
       setLoading(false);
@@ -236,10 +218,9 @@ export default function LoginPage() {
 
               {!showMagicLink && (
                 <div className="login-options-row">
-                  <button
-                    type="button"
-                    onClick={handleForgotPassword}
-                    disabled={loading}
+                  <Link
+                    to="/reset-password"
+                    state={{ email }}
                     style={{
                       background: 'none', border: 'none',
                       color: 'var(--color-accent-light)',
@@ -248,7 +229,7 @@ export default function LoginPage() {
                     }}
                   >
                     ¿Olvidaste tu contraseña?
-                  </button>
+                  </Link>
                 </div>
               )}
 
